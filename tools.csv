@@ -1,0 +1,5 @@
+tool_id,tool_name,billing_type,input_eur_per_million,output_eur_per_million,seat_price_cents
+ASSIST,AI Assistant,seat,0.0,0.0,2900
+CODE,Coding API,usage,2.5,10.0,0
+DEV,Developer Copilot,seat,0.0,0.0,1900
+LLM,General LLM API,usage,3.0,15.0,0

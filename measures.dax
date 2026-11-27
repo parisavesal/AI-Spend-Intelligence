@@ -1,0 +1,14 @@
+// Create each measure separately in Power BI Desktop.
+Allocated Spend EUR = DIVIDE(SUM(MonthlyDepartment[actual_cents]),100)
+Budget EUR = DIVIDE(SUM(MonthlyDepartment[budget_cents]),100)
+Budget Variance EUR = [Allocated Spend EUR] - [Budget EUR]
+Budget Variance % = DIVIDE([Budget Variance EUR],[Budget EUR])
+Seat Utilization % = DIVIDE(SUM(MonthlyDepartment[active_seats]),SUM(MonthlyDepartment[purchased_seats]))
+Inactive Seat Cost EUR = DIVIDE(SUM(MonthlyDepartment[inactive_cost_cents]),100)
+Tool Spend EUR = DIVIDE(SUM(MonthlyTool[cost_cents]),100)
+Usage Spend EUR = CALCULATE([Tool Spend EUR],MonthlyTool[requests] > 0)
+API Requests = SUM(MonthlyTool[requests])
+EUR per 1K Requests = DIVIDE([Usage Spend EUR]*1000,[API Requests])
+Invoice Difference EUR = DIVIDE(SUM(Reconciliation[difference_cents]),100)
+Invoice Exceptions = COUNTROWS(FILTER(Reconciliation,Reconciliation[difference_cents] <> 0))
+Alert Count = COUNTROWS(FILTER(MonthlyDepartment,MonthlyDepartment[budget_flag]=1 || MonthlyDepartment[growth_flag]=1))
