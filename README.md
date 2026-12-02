@@ -14,6 +14,17 @@ Open [`dashboard/index.html`](dashboard/index.html) in a browser for the interac
 
 ![Dashboard preview](dashboard/preview.png)
 
+### Interactive decision lab and pilot
+
+The dashboard includes a license-cost scenario slider, filtered CSV export and guided analyst tasks. It is intentionally based on fictional data; the scenario is a conditional estimate, not realized savings.
+
+- Try Engineering in September 2026: identify the budget overrun.
+- Try Marketing in June 2026: identify the spending-growth alert.
+- Try the September invoice view: identify the unexplained difference.
+- Set the recoverable share of inactive seat spend to 25%: compare projected spending with the current budget.
+
+After publishing via GitHub Pages, use the dashboard feedback link to collect voluntary pilot feedback. Feedback is public on GitHub and requires an account; do not include confidential information. No user adoption, time savings or survey results have been measured yet. See [pilot protocol](docs/pilot.md).
+
 ## Key findings (default seed 42)
 
 | Metric | Result |
