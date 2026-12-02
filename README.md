@@ -1,33 +1,96 @@
-# Power BI Desktop implementation
+# AI Spend Intelligence | FinOps Analytics
 
-This directory provides the source data model, import function and DAX measures. **It is not a PBIX file**. Build and save the report in Power BI Desktop on Windows. The HTML dashboard is already runnable independently.
+An end-to-end portfolio case study for tracking enterprise AI expenditure, analyzing departmental budgets, identifying underused software licenses, and reconciling vendor invoices. Built around a fictional company; no private, employer, or real vendor billing data is used.
 
-## Import
-Use Get Data > Text/CSV for the six processed CSVs listed below; alternatively use `import.pq` with a `DataFolder` parameter and one query per CSV. Set identifier/month columns to Text, cent/count/flag columns to Whole Number, rate and percentage columns to Decimal Number. `mom_pct` is blank for the first month (retain as null).
+**Stack:** Python · SQLite · SQL (CTEs, window functions, joins) · CSV · HTML/JavaScript · Power BI implementation (DAX & Power Query)
 
-| CSV | Power BI table |
+## Business problem
+
+As teams adopt AI products, usage-based API costs and subscription licenses become difficult to compare. Finance and IT need a shared view of actual versus planned spending, cost allocation, utilization, and unresolved invoice differences. This project models those controls in a reproducible analytics pipeline.
+
+## Dashboard
+
+Open [`dashboard/index.html`](dashboard/index.html) in a browser for the interactive report. Use the month and department filters to explore budget performance, product costs, seat utilization, and exceptions. No web server or external libraries are needed. To publish a live demo, enable GitHub Pages from the main branch and root folder, then use `/dashboard/` on your Pages site.
+
+![Dashboard preview](dashboard/preview.png)
+
+## Key findings (default seed 42)
+
+| Metric | Result |
+|---|---:|
+| Reporting period | Nov 2025–Oct 2026 |
+| Allocated AI spend | €207,335.36 |
+| Total budget | €267,600.00 |
+| Budget variance (actual minus plan) | −€60,264.64 (−22.52%) |
+| Active / purchased seat-months | 3,531 / 4,360 (81.0%) |
+| Inactive seat cost | €21,481.00 |
+| API requests | 4,880,241 |
+| Department-month exceptions | 2 |
+| Unresolved invoice difference | €125.00 |
+
+- Engineering accounted for €83,451.09, roughly 40% of allocated spend. Review the September 2026 experiment, when Engineering exceeded its budget by 15.6%.
+- Marketing's June 2026 spend increased by 31.8% month over month even though it stayed below budget. Growth and budget alerts catch different types of risk.
+- €21,481 in inactive license spend is an upper-bound review opportunity, not confirmed savings. Verify contractual commitments and actual user needs before reducing seats.
+- The September General LLM API invoice includes €125 that cannot be reconciled to department records. Investigate the extra charge rather than distributing it arbitrarily.
+
+These findings are generated from deliberately simulated patterns and illustrate analytical methods, not claims about a real company.
+
+## Data architecture
+
+```mermaid
+flowchart LR
+    A[Python synthetic generator] --> B[Raw CSVs]
+    B --> C[SQLite normalized tables]
+    C --> D[SQL analytics and validation]
+    D --> E[Monthly BI fact exports]
+    E --> F[Interactive HTML dashboard]
+    E --> G[Power BI Desktop implementation]
+```
+
+| Source table | Grain |
 |---|---|
-| months.csv | Months |
-| departments.csv | Departments |
-| tools.csv | Tools |
-| monthly_department.csv | MonthlyDepartment |
-| monthly_tool.csv | MonthlyTool |
-| reconciliation.csv | Reconciliation |
+| departments | One row per cost center |
+| tools | One row per AI product |
+| daily_usage | Day × department × usage-billed product |
+| monthly_seats | Month × department × seat-billed product |
+| monthly_budgets | Month × department |
+| vendor_invoices | Month × product |
 
-## Model
-Create one-to-many, single-direction relationships from dimension to fact:
+5 departments, 4 fictional AI products, 3,650 daily usage records, 120 license records, 60 budgets and 48 invoice records. Prices are illustrative, not live market rates. Vendor invoice totals are derived from simulated charges with one intentionally injected difference; this is a reconciliation demonstration, not independent real-world billing evidence.
 
-- `Months[month]` → month in all three fact tables.
-- `Departments[department_id]` → department_id in MonthlyDepartment and MonthlyTool.
-- `Tools[tool_id]` → tool_id in MonthlyTool and Reconciliation.
+Monetary values are stored as integer euro cents; usage charges are rounded to cents at the day/department/product grain using Decimal half-up rounding. Seat utilization is calculated from summed active and purchased seat-months, not averaged department percentages. Cost per 1,000 API requests excludes license charges. Alert thresholds: actual cost ≥115% of budget or ≥130% of previous-month cost; no prior-month alert for the first month. These are transparent rules, not machine-learning anomaly detection.
 
-Do not relate facts directly. Do not aggregate budget by tool: the budget grain is department-month, and a tool filter must not change department budgets. Use month and department slicers on the cost overview; keep the invoice page company-wide (month/tool slicers only). Month text `YYYY-MM` sorts chronologically.
+## Run locally
 
-## Report pages
-1. **Executive overview**: four KPI cards (allocated spend, budget variance, utilization, inactive seat cost); line/clustered-column chart for monthly spend vs budget; department matrix; month/department slicers.
-2. **Product economics**: bar chart of Tool Spend EUR by tool, API requests and EUR per 1K Requests; seat counts by product, and inactive seat costs from MonthlyTool (create separate measure `DIVIDE(SUM(MonthlyTool[inactive_cost_cents]),100)`).
-3. **Controls**: table of month, department, budget_variance_pct, mom_pct and flags; filter either flag to 1, plus invoice exceptions table on a separate page or visual with month-only filtering. For flags use a calculated column `Alert = IF(MonthlyDepartment[budget_flag]=1 || MonthlyDepartment[growth_flag]=1,1,0)` and filter Alert=1. Set percentage measures to percentage format, EUR to currency; the source percentage columns are already multiplied by 100, so format those as decimal numbers, not Power BI percentages.
+Python 3.10+; no third-party dependencies.
 
-Create the measures individually from `measures.dax`. Apply `theme.json` using View > Themes > Browse for themes. Save as `AI-Spend-Intelligence.pbix` once you have implemented and verified the report. Add screenshots of your actual report to the repository after creation.
+```bash
+python src/build.py
+python -m unittest discover -s tests -v
+```
 
-The monthly facts were exported from tested SQL views; compare Power BI totals with the README and the HTML dashboard. The DAX and Power Query files are supplied as implementation source and have not been executed in Power BI Desktop in this environment.
+This regenerates all data and outputs deterministically (default seed 42), creates the SQLite database, checks integrity and pricing, exports BI facts and renders the offline dashboard. To explore SQL, open `data/processed/ai_costs.sqlite` in DB Browser for SQLite or use the SQLite CLI:
+
+```bash
+sqlite3 -header -column data/processed/ai_costs.sqlite < sql/analysis.sql
+```
+
+## Power BI
+
+See [`powerbi/README.md`](powerbi/README.md) for the relationship model, CSV import instructions, DAX measures, and report page design. A theme and Power Query function are included. The HTML report is complete; a native `.pbix` report is not included and requires implementation and validation in Power BI Desktop.
+
+## Repository structure
+
+```text
+src/              Reproducible generator and build pipeline
+sql/              Relational schema, views and analytical queries
+data/raw/         Synthetic source CSVs
+data/processed/   SQLite database and BI-ready fact/dimension CSVs
+dashboard/        Interactive report and source template
+powerbi/          DAX, Power Query, theme and implementation guide
+tests/            Automated data and business-rule checks
+```
+
+## Limitations and extensions
+
+This is a synthetic, local analytics prototype, not a deployed cloud platform. Future extensions could include cloud object storage and scheduled ingestion, real invoice connectors, access controls, and forecasting on a longer historical period. Before using the project in an interview, reproduce the outputs, understand the SQL and formulas, and explain your own contributions and any AI assistance accurately.
